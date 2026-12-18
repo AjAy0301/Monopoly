@@ -2,18 +2,36 @@
 
 A free, local property-trading game on the 40-space Metro India board. Play against bots or share one device with up to three friends. No account or real money is involved.
 
-## Play
+## Run the game locally
 
-Use Node.js 24 or newer. From this folder, run
+### First-time setup
+
+Install [Git](https://git-scm.com/downloads) and [Node.js 24 or newer](https://nodejs.org/en/download) with npm. This repository is private, so accept your GitHub invitation before cloning. If prompted, sign in with the account that received the invitation.
+
+Open a terminal and run the following commands. If you already have the project, open a terminal in its folder and start at `npm ci`.
 
 ```sh
+git clone https://github.com/AjAy0301/Monopoly.git
+cd Monopoly
 npm ci
 npm run dev
 ```
 
-Open [the game](http://127.0.0.1:3000). Select **Roll dice** to start immediately against three bots. Choose **New game** to change the mode, names or number of seats. Set any extra seats to **Human** for pass-and-play. Get the rules from the question mark in the top bar.
+Keep the terminal open and visit [http://127.0.0.1:3000](http://127.0.0.1:3000). If that port is busy, open the **Local** URL printed in the terminal. You should see the Metro India board and a **Roll dice** button. Press **Ctrl+C** in the terminal to stop the server.
 
-For an offline copy, run `npm run offline` and open `dist/Vyapaar Empire.html` in a browser. The file includes the game, art and font. Each copy is a separate match. Progress is local to the browser and address, so keep using the same file or URL to resume. Starting a new game replaces the current save.
+### Next time
+
+From the project folder, run `npm run dev` and reopen the local URL. If a teammate has updated `package-lock.json`, run `npm ci` first.
+
+### Play offline
+
+After installing dependencies, run `npm run offline`. Double-click `dist/Vyapaar Empire.html` to play without a server. The command generates this file locally, so run it again after updating the game.
+
+Progress is saved in the browser. Use the same browser and address or file to resume. Starting a new game replaces the current save.
+
+## How to play
+
+Select **Roll dice** to start against three bots. Choose **New game** to change the mode, names or number of seats. Set extra seats to **Human** to take turns on one device. Separate devices run independent matches. Select the question mark in the top bar for the rules.
 
 | Mode | Starting credits | How to win |
 | --- | ---: | --- |
@@ -25,7 +43,7 @@ All modes end early if only one player remains solvent. Choose **Portfolio** to 
 
 ## Contributing
 
-After accepting your GitHub invitation, clone this repository using the URL under **Code**. From the project folder, start each change on a new branch.
+After [first-time setup](#first-time-setup), start each change on a new branch.
 
 ```sh
 git switch main
