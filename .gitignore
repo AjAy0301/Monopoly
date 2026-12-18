@@ -8,3 +8,9 @@ Thumbs.db
 node_modules/
 .venv/
 __pycache__/
+
+.next/
+out/
+*.tsbuildinfo
+dist/
+next-env.d.ts

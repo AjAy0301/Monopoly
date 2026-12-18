@@ -1,6 +1,6 @@
 # Vyapaar Empire knowledge graph
 
-Solid edges show current dependencies. Dashed edges show planned integration.
+Solid edges show current dependencies. Dashed edges show planned online integration.
 
 ```mermaid
 graph LR
@@ -9,18 +9,27 @@ graph LR
   Config --> Generator[Map generator]
   Economy --> Generator
   Generator --> Board[Typed board]
-  Board --> Rent[Rent calculation]
-  Board --> Movement[Movement]
-  Tests[Node tests] --> Board
-  Tests --> Rent
-  Tests --> Movement
-  Movement -.-> Turn[Turn reducer]
-  Rent -.-> Turn
-  Trade[Trades and auctions] -.-> Turn
-  Cards[Event decks] -.-> Turn
-  Bots[Bot simulation] -.-> Turn
-  Client[Mobile client] -.-> Actions[Validated actions]
-  Actions -.-> Turn
-  Turn -.-> DB[Supabase transaction and event log]
-  DB -.-> Client
+  Board --> Rules[Movement and rent]
+  Rules --> Turn[Local turn reducer]
+  Board --> Turn
+  Cards[Boardroom and Market Move] --> Turn
+  Turn --> Holdings[Ownership, development and mortgages]
+  Turn --> Deals[Auctions and trades]
+  Turn --> Cash[Payments, liquidation and bankruptcy]
+  Holdings --> Worth[Net worth and victory]
+  Cash --> Worth
+  Bots[Bot policy] --> Turn
+  Tests[Engine tests and simulations] --> Bots
+  Tests --> Turn
+  UI[React board and panels] --> Turn
+  Turn --> UI
+  UI --> Save[Browser storage]
+  Save --> UI
+  UI --> Next[Next.js web build]
+  UI --> File[Standalone HTML]
+  Browser[Chrome match test] --> File
+  Browser --> Next
+  UI -.-> Actions[Server validated actions]
+  Actions -.-> DB[Supabase transaction and event log]
+  DB -.-> UI
 ```

@@ -2,9 +2,33 @@
   "name": "vyapaar-empire",
   "private": true,
   "type": "module",
-  "engines": {"node": ">=24"},
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "generate": "node scripts/generate-economy.ts",
-    "test": "node --test src/game/*.test.ts"
+    "test": "node --test src/game/*.test.ts",
+    "dev": "next dev --hostname 127.0.0.1",
+    "build": "next build",
+    "check": "tsc --noEmit",
+    "simulate": "node scripts/simulate.ts",
+    "offline": "node scripts/offline.mjs",
+    "browser": "node scripts/browser.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/outfit": "^5.3.1",
+    "lucide-react": "^1.94.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3"
   }
 }
