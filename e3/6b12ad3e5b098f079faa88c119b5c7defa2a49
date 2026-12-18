@@ -1,0 +1,79 @@
+src/lib/multiplayer.ts
+  s_fa83cf70edbc5b::t_aa291a5845576b 45-46
+  s_fa83cf70edbc5b::t_5077e8ca880557 1-44,47-242
+src/app/page.tsx
+  s_fa83cf70edbc5b::t_37c171d11c401f 1
+src/app/style.css
+  s_fa83cf70edbc5b::t_6ff3206999a4b4 649-896
+  s_fa83cf70edbc5b::t_fb88015730b12e 1683-2067
+package.json
+  s_fa83cf70edbc5b::t_26bd24a9a43be5 20-21,25-26
+src/app/lobby.tsx
+  s_457b4ec6b789ca::t_dc76f4607a1630 8-9
+  s_fa83cf70edbc5b::t_bfc6cec3db4e41 1-2,5-6
+  s_fa83cf70edbc5b::t_62ab5c89b9682b 3-4,11-180
+  s_457b4ec6b789ca::t_4049d4c3eb9107 7,10
+src/app/room/[id]/page.tsx
+  s_fa83cf70edbc5b::t_9514939f06d35f 3-4,11-12,14,17-219,221-224,226-304,306-361,363-387
+  s_fa83cf70edbc5b::t_b5c30e37cb4f76 1-2,220,225,305
+  s_457b4ec6b789ca::t_3fc7ba313aff8a 5-6,15-16
+  s_457b4ec6b789ca::t_28adaf3ffb6fed 13,362
+  s_457b4ec6b789ca::t_4049d4c3eb9107 7-10
+src/app/layout.tsx
+  s_fa83cf70edbc5b::t_c69699431fedd1 2,9
+src/app/api/rooms/route.ts
+  s_fa83cf70edbc5b::t_6a272089a7bdde 1,4-29
+  s_457b4ec6b789ca::t_4049d4c3eb9107 2-3
+src/app/api/rooms/[id]/actions/route.ts
+  s_fa83cf70edbc5b::t_7939ec9e026dee 1,4-6,8-13,15-20,22-31,33-46
+  s_457b4ec6b789ca::t_28adaf3ffb6fed 2-3,7,14,21,32
+supabase/migrations/001_initial_schema.sql
+  s_fa83cf70edbc5b::t_78e43b478fedc8 1-168
+next.config.mjs
+  s_457b4ec6b789ca::t_fad4c6690fb8a2 1
+CHANGELOG.md
+  s_457b4ec6b789ca::t_fad4c6690fb8a2 5-9
+src/app/api/rooms/[id]/route.ts
+  s_fa83cf70edbc5b::t_f74d4d8c761666 1,3-5,7-11,13-15,17-30,32-36,41-45
+  s_fa83cf70edbc5b::t_2ef769074f98fa 2
+  s_457b4ec6b789ca::t_28adaf3ffb6fed 6,12,16,31,37-40
+supabase/functions/engine/index.ts
+  s_fa83cf70edbc5b::t_1be7638fa82f6a 1-178
+src/app/lobby/page.tsx
+  s_fa83cf70edbc5b::t_886bab95a780b5 1-10
+src/app/fx.tsx
+  s_fa83cf70edbc5b::t_da926789ff96f7 1-33,35-42,48-171
+  s_fa83cf70edbc5b::t_281e14c31c0336 34,43-47
+src/app/local-page.tsx
+  s_fa83cf70edbc5b::t_ab84adc00c5126 16,20-37
+  s_fa83cf70edbc5b::t_f36aef96cd7612 1-15,17-19,38-333,335-345
+  s_457b4ec6b789ca::t_28adaf3ffb6fed 334
+src/lib/supabase.ts
+  s_fa83cf70edbc5b::t_572f6e2b4766e8 1-13
+package-lock.json
+  s_fa83cf70edbc5b::t_ec3ac72bab490c 10-11,15-16,1294-1415,1549-1583,1599-1613,1898-1926
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e36b12ad3e5b098f079faa88c119b5c7defa2a49",
+  "prompts": {},
+  "sessions": {
+    "s_457b4ec6b789ca": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28aa9-bc5e-7053-aa8b-c92584d1394c",
+        "model": "gpt-5.6-luna"
+      },
+      "human_author": "ajay.kumar1 <ajay.kumar1@telekom-digital.com>"
+    },
+    "s_fa83cf70edbc5b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d02c6699-7d2b-43be-906d-fdd4070dfeb0",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "ajay.kumar1 <ajay.kumar1@telekom-digital.com>"
+    }
+  }
+}
