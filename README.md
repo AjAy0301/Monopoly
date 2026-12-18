@@ -68,3 +68,5 @@ Open a pull request into `main` and describe how you tested the change.
 - After changing `src/game/metro.ts` or the formulas, run `npm run generate` and commit the updated board.
 
 Read [project context](CONTEXT.md), [knowledge graph](KNOWLEDGE_GRAPH.md) and [change history](CHANGELOG.md). Update the changelog with each change.
+
+
