@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 2026-12-19
+
+- Fixed the new lobby, room and API import paths and Next.js route parameter types.
+- Switched the web build from static export to a server build so API routes compile and run; the standalone offline builder remains available through `npm run offline`.
+
 ### 2026-12-18
 
 - Initialized Git and added collaboration instructions.

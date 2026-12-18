@@ -1,1 +1,1 @@
-export default { output: 'export', devIndicators: false, turbopack: { root: import.meta.dirname } }
+export default { devIndicators: false, turbopack: { root: import.meta.dirname } }
