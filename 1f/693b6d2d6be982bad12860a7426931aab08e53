@@ -1,0 +1,14 @@
+README.md
+  h_89219e10b24d2f 71-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1f693b6d2d6be982bad12860a7426931aab08e53",
+  "prompts": {},
+  "humans": {
+    "h_89219e10b24d2f": {
+      "author": "ajay.kumar1 <ajay.kumar1@telekom-digital.com>"
+    }
+  }
+}
