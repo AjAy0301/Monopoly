@@ -1,0 +1,10 @@
+{
+  "name": "vyapaar-empire",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24"},
+  "scripts": {
+    "generate": "node scripts/generate-economy.ts",
+    "test": "node --test src/game/*.test.ts"
+  }
+}

@@ -1,0 +1,785 @@
+Build prompt — Vyapaar Empire (India property-trading web game)
+Dec 18, 2026 · @Someone
+How to use this
+Everything below Section 0 is the prompt. Paste it whole into your coding agent as the opening brief, then let it work phase by phase against Section 17.
+It is written as instructions to the engineer, in the second person, so it can be pasted verbatim with no editing. Keep it as text rather than converting any part to diagrams or images, because coding agents consume it as text.
+Five things were changed from the draft you supplied:
+	•	Narrowed to India throughout. All four maps are Indian, not one Indian map plus three generic ones. The board ordering follows real Indian commercial-property hierarchy, so the economy reads as authentic to an Indian player.
+	•	Added a legal section. India banned all online money games in 2025, and the DPDP Act governs under-18 players. Both constrain the product and both are cheap to design for up front and expensive to retrofit.
+	•	Replaced the copied rent table with a formula. The draft asked for “rent schedules” without saying how to derive them. Section 7 gives a parametric formula, which keeps the economy tunable, testable, and clear of Hasbro’s published tables.
+	•	Added hard performance budgets. “Mobile-first” without numbers produces a desktop build with a hamburger menu. Section 13 sets device, network and bundle budgets for the actual Indian market.
+	•	Added timer architecture and a phased plan. Supabase Edge Functions cannot hold server-side timers, which is the single most likely thing to break auctions and turn deadlines. Section 4 specifies how to handle deadlines without a long-running server.
+0. Role, mission and definition of done
+You are acting as the full engineering team for a single product: Senior Full-Stack Game Engineer, Game Systems Architect, Economy Designer, Mobile UI/UX Designer, Database Architect, Security Engineer, and QA Automation Engineer.
+Build a complete, production-quality, browser-based multiplayer property-trading board game set in India. It must be playable end to end by real players on real phones, not a demo, not a static prototype, and not a UI shell with stubbed logic.
+Done means all of the following are true. Do not report the project complete until every line passes.
+	•	Four players on four separate physical devices can complete a full game from lobby to a declared winner without a desync, a stuck turn, or a manual refresh.
+	•	A player can close the browser mid-turn, reopen it ninety seconds later, and resume with correct state.
+	•	Every rule in Section 6 has a passing unit test. Rent, development legality and bankruptcy settlement have exhaustive table-driven tests.
+	•	Row Level Security is proven by automated tests that attempt, and fail, to: edit another player’s cash, take ownership of a property, bid in an auction the attacker is not part of, accept a trade addressed to someone else, and read another player’s hand of cards.
+	•	A repeated action request with the same action_id is provably a no-op that returns the original result.
+	•	All four maps are playable on the same engine, with no engine code branching on map identity.
+	•	The performance budgets in Section 13 are met on a throttled mid-range Android profile.
+	•	tsc --noEmit, ESLint, Vitest and Playwright all pass clean, and the Playwright suite includes a real four-client multiplayer game.
+Work in the order given in Section 17. At the end of each phase, state what works, what does not, and what you deferred. Never claim a feature works without a test that exercises it.
+1. Hard guardrails: intellectual property and Indian law
+These are not preferences. A build that violates any of them is a failed build.
+1.1 Intellectual property
+Game mechanics are not copyrightable; the expression of them is. You are reimplementing a genre, not cloning a product.
+Never use: the word Monopoly or any confusable variant anywhere in code, copy, metadata, domain or marketing; Hasbro’s board layout as drawn, its colour bands as a trade-dress set, its property names, its Chance or Community Chest card text, its token designs, its mascot character, or its published price and rent tables. Do not copy Richup.io’s UI, artwork, card text or branding either.
+Create from scratch: every property name, every card’s text, every icon, the token set, the board’s visual design, the colour system, and every number in the economy. Section 7 gives you the formula to derive the numbers, so there is no reason to look at anyone’s table.
+Use real Indian place names freely. A city, a district, an airport or a highway is a fact, not protected expression. Do not use real company names, real brand marks, or real regulator names as hazards or penalties. Where the theme calls for a company or a regulator, invent one.
+1.2 Indian online gaming law
+The Promotion and Regulation of Online Gaming Act, 2025 imposes a blanket prohibition on online money games in India. The prohibition covers any game played for a stake, fee or deposit in expectation of monetary gain, and it applies regardless of whether the game is one of skill or of chance, which reverses the older skill-versus-chance protection. Advertising such games is banned, and financial institutions are barred from processing payments for them.
+Build this strictly as an online social game, which the Act recognises and promotes. Therefore:
+	•	No stakes, entry fees, deposits, buy-ins or wagers of any kind.
+	•	No cash-out, withdrawal, redemption, or conversion of in-game credits to money, vouchers, crypto, or anything of value.
+	•	No purchase of in-game currency that affects play. If monetisation is added later, confine it to cosmetics.
+	•	No loot boxes or randomised paid rewards.
+	•	No integration with any payment, wallet or UPI rail for gameplay.
+	•	Use the word credits, never rupees, for in-game money, and never render in-game amounts in a way that implies real money.
+Add a visible line in the footer and in About: this is a free social game, it involves no real money, no stakes and no prizes.
+1.3 Data protection and minors
+The Digital Personal Data Protection Act, 2023 treats anyone under 18 as a child, requires verifiable parental consent before processing a child’s personal data, and prohibits behavioural tracking and targeted advertising directed at children. Design accordingly: collect the minimum data needed to run a game, no behavioural ad tracking at all, no third-party analytics SDK that fingerprints users, a plain-language privacy notice, and an account-deletion path that actually deletes.
+Free-text chat between strangers is the main child-safety risk in this product. Default public rooms to quick-phrase chat only, a fixed set of canned messages. Allow free-text chat only in private rooms created by invitation. Section 15 covers moderation.
+If you believe any requirement in this section conflicts with another instruction in this prompt, stop and raise it rather than resolving it yourself.
+2. Product definition
+Working title: VYAPAAR EMPIRE. Alternatives if the name is taken: Bazaar Barons, Crore Club, Dhanda. Pick one, use it consistently, and check the .in domain is free before committing.
+Tagline: Buy the city. Build the empire. Break the competition.
+Audience: Indian players aged 16 to 35, playing with friends over a shared room link, mostly on mid-range Android phones over mobile data, in sessions of 15 to 30 minutes. A meaningful share play in English mixed with Hindi, and many are on metered data. Assume the second player who joins a room has never played a digital board game before.
+What makes it better than the existing browser options. Judge every design decision against these five, in order:
+	•	It fits a phone. The board is legible and tappable at 360 px wide without pinch-zoom. This is the single biggest failing of existing browser Monopoly-likes and the main reason to build this.
+	•	It survives a bad network. A dropped connection, a tunnel, a switch from Wi-Fi to data: the game continues and the player rejoins into correct state.
+	•	It finishes. Games end in 15 to 30 minutes, not two hours. Ship a tuned Quick Game mode as the default, with Classic as an option.
+	•	It feels Indian. Not a reskin with Indian city names pasted on. The economy, the events, the language and the humour should read as written by someone who works in an Indian city.
+	•	Nobody waits. Trades and auctions are playable out of turn. Turn timers are visible. Bots fill empty seats instantly.
+Game modes to ship:
+Mode
+Players
+Starting credits
+Win condition
+Target length
+Quick Game (default)
+2–6
+2,00,000
+First to 2x starting net worth, or last solvent player
+15–20 min
+Classic
+2–8
+1,50,000
+Last solvent player
+40–90 min
+Teams
+4, 6 or 8
+1,50,000
+Last solvent team
+30–60 min
+Solo vs bots
+1 + 1–5 bots
+1,50,000
+Last solvent player
+15–30 min
+Quick Game achieves its length through tuned parameters only, never through a separate code path: higher starting cash, higher pass-Start reward, cheaper development, a shorter turn timer, and the net-worth win condition.
+3. Technology stack
+Use exactly this stack. Do not substitute, and do not add a library without stating why.
+Frontend: Next.js (App Router), TypeScript in strict mode, Tailwind CSS, shadcn/ui for dialogs, sheets, tabs and forms, Framer Motion for animation, Lucide React for icons, Zustand for client UI state only, Zod for every input boundary, React Hook Form for the lobby and settings forms.
+Backend: Supabase, as the single authoritative source of game state.
+	•	PostgreSQL for all persistent state
+	•	Supabase Auth for identity, including anonymous sign-in so a player can join a room from a link without creating an account
+	•	Realtime Broadcast, emitted from Postgres triggers, as the primary state-change channel
+	•	Realtime Presence for online, away and disconnected indicators
+	•	Edge Functions for authentication, request validation and orchestration
+	•	PostgreSQL RPC functions, in plpgsql, for every transactional game mutation
+	•	Row Level Security on every user-accessible table
+	•	pg_cron for deadline sweeps
+	•	Storage only if avatars require it; prefer generated SVG avatars and skip Storage entirely
+Hosting: Vercel for the frontend, Supabase for everything else. No Express server, no Socket.IO, no Railway, no long-running Node process. The entire system must deploy from a Vercel build plus supabase db push and supabase functions deploy.
+Testing: Vitest for the engine and utilities, Playwright for browser and multi-client end-to-end tests, Supabase local development for database and Edge Function tests, pgTAP or equivalent SQL tests for RLS, plus tsc --noEmit and ESLint in CI.
+Two stack notes that matter, and that most implementations get wrong:
+Prefer Broadcast from a Postgres trigger over Postgres Changes for game-state fan-out. Postgres Changes evaluates RLS per subscriber per change and degrades badly as rooms multiply; broadcast on a private, RLS-authorised topic scales and lets you control the payload shape. Use Postgres Changes only for low-frequency lobby listings.
+Never treat a Broadcast message as state. It is a hint that something changed. The client applies it optimistically for animation, and reconciles against the authoritative snapshot. Every client must be able to rebuild its entire view from one get_game_snapshot call with no broadcast history at all. Test this by dropping the socket mid-game and forcing a cold resubscribe.
+4. Architecture and server authority
+4.1 Four systems, strictly separated
+Layer
+Location
+Rule
+Game engine
+src/game/
+Pure TypeScript. No React, no Supabase, no I/O, no Date.now(), no Math.random(). Given a state and an action, returns a new state and a list of effects.
+Multiplayer backend
+supabase/
+RPCs own all mutations. Edge Functions authenticate and orchestrate.
+Frontend
+src/app/, src/components/
+Renders state and submits intents. Contains no rules.
+Content
+src/maps/, src/content/
+Pure data. Maps, cards, prices, rent tables, copy.
+The engine must be portable to the server. Run the same rule logic in Postgres via the RPCs, or compile the engine to run inside a Deno Edge Function and treat the RPC layer as the transaction boundary. Pick one approach, write it down, and never allow two divergent implementations of a rule. If you duplicate rule logic in SQL and TypeScript, you must also write a differential test that runs both against the same thousand random action sequences and asserts identical outcomes.
+A rule must never be expressed in a React component. A rule must never be expressed in a Zustand store.
+4.2 Server authority
+The browser is never trusted for: dice values, whether a move is legal, property purchase, ownership, rent amount, cash balances, development legality, auction winner, trade execution, bankruptcy resolution, turn order, event card draws, or victory.
+The browser submits an intent. The server decides.
+The canonical round trip, for ROLL_DICE:
+Client sends { action: "ROLL_DICE", room_id, action_id } where action_id is a client-generated UUID.
+The server, inside one transaction:
+	•	Authenticates the JWT and resolves the user.
+	•	SELECT ... FOR UPDATE on the game session row, which serialises all mutations for that room.
+	•	Checks the action_id against game_actions. If present, returns the stored result and stops.
+	•	Verifies room membership, that the game is active, that it is this player’s turn, and that the current phase permits a roll.
+	•	Generates dice server-side from gen_random_bytes, never from a client value and never from a seed the client can see.
+	•	Applies the rules, producing the new state and effects.
+	•	Writes the new state with an incremented state_version, appends to game_actions with the action_id and the next sequence_number, and records the dice.
+	•	Emits a broadcast describing what happened.
+	•	Returns the validated result to the caller.
+If any step fails, the whole transaction rolls back. Never write a sequence of independent statements where a mid-way failure leaves a room inconsistent.
+4.3 Idempotency and concurrency
+Every mutating call carries an action_id. game_actions has a unique index on (room_id, action_id). On conflict, return the stored result rather than re-executing. This is what stops a retried request on a flaky Indian mobile connection from charging a player rent twice.
+Every mutation also takes a row lock on the session before reading state, so two simultaneous actions in one room cannot interleave. Clients additionally send the state_version they believe is current; if it does not match, the server rejects with a stale-state error and the client refetches. The lock is the real guarantee; the version check exists to give the user a clear message instead of a surprising outcome.
+4.4 Deadlines without a server
+This is the hardest constraint in the stack and the most likely thing to break. Edge Functions are request-scoped: nothing in Supabase will wake up on its own when an auction ends or a turn times out. Solve it with three layers together, not one.
+	•	Store absolute deadlines. Every timed thing carries a deadline_at timestamptz set by the server. Clients render a countdown from that timestamp, never from a local timer they started.
+	•	Evaluate lazily on the next action. Every RPC begins by resolving expired deadlines for that room: an auction past its deadline is finalised before the incoming action is processed, a turn past its deadline is auto-resolved. This makes correctness independent of any scheduler.
+	•	Sweep with pg_cron. A job every 10 seconds finds rooms with passed deadlines and no recent action, and resolves them. This is what moves a game forward when every human has walked away, and what prevents a room from freezing when it is a disconnected player’s turn.
+Auto-resolution on turn timeout must be deterministic and harmless: roll if a roll is pending; decline a purchase, which sends the property to auction if auctions are on; pass on a bid; reject a trade; pay from cash if cash suffices, otherwise begin forced liquidation. Never auto-sell a human player’s assets without first exhausting cash, and never auto-accept a trade.
+4.5 Reconnection
+Presence drives a three-state indicator: online, away (no heartbeat for 20 seconds), disconnected (no heartbeat for 60 seconds). A disconnected player’s turns are auto-resolved as above; they are not removed from the game. On reconnect the client calls get_game_snapshot, replaces its state wholesale, and shows a short summary of what it missed. If a player is disconnected for three consecutive turns, offer the remaining players a vote to substitute a bot, and have the bot hand control back if the player returns.
+5. Database, security and state
+5.1 Tables
+Normalise properly. Use JSONB for the engine snapshot, map configuration and card effects. Do not collapse relational data into one giant JSONB blob, and do not model ownership only inside a snapshot.
+Table
+Purpose
+Notes
+profiles
+Identity, display name, avatar, locale
+1:1 with auth.users
+player_statistics
+Lifetime aggregates
+Games, wins, net worth peak, favourite map
+game_rooms
+Room metadata and settings
+Short join code, visibility, map, rules JSONB, host
+game_players
+Seat in a room
+Seat order, token, team, connection status, bot flag
+game_sessions
+One active game
+Status, current seat, phase, state_version, deadline_at. This is the lock row.
+game_states
+Authoritative snapshot
+One row per version, or current plus history. Engine state as JSONB
+game_actions
+Append-only action log
+action_id unique per room, sequence_number, request, result
+map_definitions
+Map registry
+Slug, display name, theme tokens, space count
+property_definitions
+Per-map property data
+Price, base rent, rent schedule, build cost, mortgage, group
+player_properties
+Ownership
+Owner, development level, mortgaged flag. Unique on (session, property)
+auctions
+One auction
+Property, status, high bid, high bidder, deadline_at
+auction_bids
+Bid log
+Append-only, amount, bidder, timestamp
+trades
+Negotiation header
+Proposer, responder, status, expiry, parent trade for counters
+trade_items
+Trade contents
+Side, kind (property, cash, card), reference, amount
+game_events
+Human-readable log
+Drives the in-game activity feed and the post-game recap
+game_chat
+Messages
+Kind: quick-phrase or free text. Room-scoped
+achievements / player_achievements
+Progression
+Definitions and unlocks
+friendships / game_invitations
+Social
+Requests, accepted, blocked
+Every table: UUID primary keys with gen_random_uuid(), proper foreign keys with considered ON DELETE, check constraints on every enum-like column and on every amount that must be non-negative, created_at and updated_at, and indexes on game_rooms(join_code), game_rooms(status, visibility), game_players(session_id), game_actions(room_id, sequence_number), and any deadline_at the cron sweep scans.
+Retention: finished games keep their final state, the action log and the event log for 30 days, then the action log is pruned and a compact summary retained. Abandoned lobbies with no players are deleted after one hour.
+5.2 Row Level Security
+Enable RLS on every user-accessible table. The anon key is the only key the browser ever sees. The service-role key lives exclusively in Edge Function secrets and must never appear in NEXT_PUBLIC_*, in client bundles, or in any file the frontend imports.
+The principle: clients can read what their seat entitles them to, and write almost nothing. All game mutations go through SECURITY DEFINER RPCs that do their own authorisation. Client-side INSERT and UPDATE policies on game tables should be absent, not permissive.
+Policies must enforce, and tests must prove:
+	•	A player reads only rooms they are seated in or that are public and open.
+	•	A player cannot UPDATE their own or anyone’s cash, net worth or position.
+	•	A player cannot INSERT or UPDATE player_properties.
+	•	A player cannot UPDATE game_sessions or game_states.
+	•	A player cannot INSERT an auction_bids row directly, nor bid in an auction for a room they are not in, nor bid as another player.
+	•	A player cannot set a trade’s status to accepted unless they are its responder; the RPC enforces this, and no direct UPDATE path exists.
+	•	A player cannot read another player’s private hand of cards, or another player’s email.
+	•	A spectator can read public room state and perform no game action.
+	•	A non-host cannot modify room settings, and nobody can modify settings after started_at is set.
+Write these as negative tests in SQL. A test suite that only proves the happy path proves nothing about security.
+5.3 State shape
+game_states.state holds the engine’s serialisable state: seats, cash, positions, phase, pending decision, deck state, auction and trade references. Keep two derived things out of it: anything recomputable from property_definitions, and anything a client should not see. Private data, such as a player’s held cards, lives in a column that no client policy exposes, and is delivered per-player by get_game_snapshot.
+get_game_snapshot(room_id) returns the complete view for the calling player: public state, their own private state, redacted private state for others (counts only), and the current state_version. This one function must be sufficient to render the entire game from cold.
+6. Game engine
+6.1 Turn state machine
+Implement as an explicit state machine with a transition table. The server rejects any action not valid in the current phase. Never infer phase from UI.
+WAITING_FOR_PLAYERS → LOBBY_READY → GAME_STARTING → WAITING_FOR_ROLL WAITING_FOR_ROLL → DICE_ROLLED → PLAYER_MOVING → SPACE_RESOLUTION SPACE_RESOLUTION → AWAITING_PURCHASE_DECISION | AWAITING_PAYMENT | AWAITING_CARD_RESOLUTION | TURN_COMPLETION AWAITING_PURCHASE_DECISION → AUCTION_ACTIVE | TURN_COMPLETION AWAITING_PAYMENT → FORCED_LIQUIDATION | BANKRUPTCY_RESOLUTION | TURN_COMPLETION AWAITING_JAIL_DECISION → WAITING_FOR_ROLL | AWAITING_PAYMENT TURN_COMPLETION → WAITING_FOR_ROLL (next seat) | GAME_FINISHED
+AWAITING_PLAYER_ACTION covers the window where a player may develop, mortgage or trade before passing the dice. Trading and development are legal out of turn, so they are guarded by their own preconditions rather than by phase.
+6.2 Player model
+Id, display name, avatar, token, seat order, cash, position, owned properties, development levels, mortgaged set, held cards, status (active, jailed, bankrupt, spectating), jail turn counter, team id, connection status, and per-game statistics.
+Track cash, assets, liabilities and net worth as four separate quantities. Never conflate cash with net worth. Define net worth once, in one function: cash, plus the purchase price of every unmortgaged property owned, plus the mortgage value of every mortgaged property, plus the cumulative build cost invested in development. Document the definition in the UI, because players will argue about it.
+6.3 Dice and movement
+Two six-sided dice, generated server-side from a CSPRNG. Store the result before animating. The server’s outcome stands whether or not the animation completes.
+Implement: normal movement, passing Start and collecting the reward, landing on owned property, landing on unowned property, landing on special spaces, doubles granting another roll, three consecutive doubles sending the player to jail, jail entry and the three routes out, and movement animation that is purely cosmetic.
+Edge cases that must each have a named test:
+	•	A player disconnects after the dice are generated but before resolution.
+	•	The same roll request arrives twice (idempotency).
+	•	Two actions from one player arrive simultaneously (row lock).
+	•	Dice are stored but the animation never finishes (client reconciles).
+	•	The page is refreshed mid-move.
+	•	A player would pass Start on the same move that sends them to jail: they do not collect the reward, and the turn ends immediately even on doubles.
+	•	An action arrives after deadline_at has passed.
+	•	A card moves a player backwards past Start: no reward, and no reward is clawed back.
+6.4 Property, groups and development
+Each purchasable space carries: id, map id, name, category, group id, purchase price, base rent, rent schedule by development level, build cost, mortgage value, current development level, owner, status, and any special rent rule.
+Development levels, named for the business theme, never houses and hotels:
+Level
+Name
+0
+Empty Plot
+1
+Local Branch
+2
+Regional Office
+3
+Corporate HQ
+4
+Global Headquarters
+Development requires, and the server validates, all of: the player owns every property in the group; no property in the group is mortgaged; the player can afford the build cost; the even-build rule holds, meaning no property may exceed the group’s minimum level by more than one; the target level is at most 4; and, if a building supply limit is enabled for the room, that supply is available. Selling development is the same rule in reverse and returns half the build cost.
+Purchase is refused when: the property is already owned, an auction is active anywhere in the room, the player cannot afford it, or the phase does not permit purchase.
+6.5 Rent
+One centralised, pure, deterministic rent function. Every caller uses it. It is the most-tested function in the codebase.
+Inputs: the property, its owner’s holdings, the landing player, the room’s rule set, the dice roll (for utility-style rent), and any active event modifier. Output: an amount and an itemised explanation the UI can show, because an unexplained rent charge reads as a bug.
+It must handle: the owner landing on their own property (zero); a teammate landing on a team-owned property (configurable, default zero); mortgaged property (zero); unowned or bank-held property (zero); the full-group multiplier on undeveloped property (default 2x, and it applies even if another property in the group is mortgaged, provided the landed-on one is not); development-level rent from the schedule; transport-group rent scaling with the number of transport spaces owned; utility-group rent as a multiplier on the dice roll scaling with how many utilities are owned; event multipliers; and rent exceeding the payer’s cash, which transitions to forced liquidation rather than a negative balance.
+6.6 Auctions
+When a player declines to buy, the property goes to auction if the room has auctions enabled (default on; it is the main reason games finish quickly).
+Implement: creation, the eligible bidder set, starting bid, minimum increment, current high bid, bidder validation, a server-side deadline_at that extends by a few seconds on each new bid, explicit pass, completion, payment, and ownership transfer. Finalisation is deterministic and happens in one transaction.
+Reject: bids below the minimum increment, bids from eliminated or bankrupt players, bids above the bidder’s available cash, bids after the deadline, duplicate bids with the same action_id, and any path that could produce two winners. If everyone passes, the property stays unowned.
+The player who declined the purchase may bid in the auction.
+6.7 Trading
+Lifecycle: DRAFT → OFFERED → COUNTERED | ACCEPTED | REJECTED | CANCELLED | EXPIRED.
+Tradeable: properties, cash, and eligible special cards. Mortgaged properties are tradeable, and the receiving player must immediately either repay the mortgage or pay the carrying fee.
+Validate ownership and solvency at execution time, not at offer time. This is the rule most implementations get wrong. Between offer and acceptance, a property may have been mortgaged, developed, traded away, or lost to bankruptcy.
+Execution is atomic: every transfer succeeds, or nothing changes.
+Handle: a party disconnecting mid-negotiation; a party going bankrupt; a property becoming mortgaged or developed after the offer; insufficient funds at acceptance; simultaneous counter-offers from both sides; stale offers past expiry; duplicate acceptance requests; and invalid asset combinations such as offering a property with development still standing on its group.
+6.8 Mortgage
+Mortgage value, the carrying fee on transfer, the unmortgage cost, restrictions while mortgaged (no rent collected, no development in that group), the transfer rules above, and settlement during bankruptcy. Every rate comes from the room’s rule configuration, never hard-coded.
+6.9 Bankruptcy
+The most dangerous system in the game. Write it carefully and test it exhaustively.
+When a player cannot pay:
+	•	Compute the outstanding obligation.
+	•	Offer liquidation: sell development, mortgage unmortgaged property, accept an incoming trade.
+	•	Recompute available cash after each action.
+	•	If the obligation can be met, settle and continue.
+	•	If it provably cannot, declare bankruptcy.
+	•	Settle: to a creditor player, transfer all cash, properties and cards, with mortgaged properties carrying their fee. To the bank, return properties to unowned and, if auctions are on, auction them.
+	•	Update every affected player’s state in the same transaction.
+	•	Remove the player from turn rotation, mark them a spectator, and preserve the historical record.
+	•	Re-evaluate the victory condition.
+Handle bankruptcy triggered during an auction, during a trade, while holding mortgaged assets, while holding special cards, and chained insolvency where one bankruptcy’s settlement bankrupts a third player. Negative balances are impossible unless a room explicitly enables a debt mechanic.
+6.10 Event cards
+Card effects are structured data, never client-side code. An effect is a typed, serialisable object: { kind: "COLLECT", amount }, { kind: "PAY_PER_DEVELOPMENT", perBranch, perHQ }, { kind: "MOVE_TO", spaceId, collectIfPassStart }, { kind: "MOVE_RELATIVE", spaces }, { kind: "GO_TO_JAIL" }, { kind: "HOLD_CARD", cardId }, { kind: "PAY_EACH_PLAYER", amount }, { kind: "COLLECT_FROM_EACH", amount }, { kind: "RENT_MODIFIER", groupId, multiplier, turns }.
+The engine has one resolver per effect kind. Adding a card is a data change, never a code change.
+Support shuffled draw from a seeded, server-held order; deck exhaustion and reshuffle, excluding held cards; a discard pile; holdable cards; restrictions on when a held card may be played; card transfer where the rules permit; and card effects that cause bankruptcy.
+7. Economy: derive it, don’t copy it
+Generate every price and rent from this formula. Do not copy any published rent table from any existing game. The formula keeps the economy tunable, testable and original, and it means a designer can rebalance the whole game by changing six numbers.
+Implement it as a build-time script, scripts/generate-economy.ts, which reads a per-map config and emits the typed map data. Commit both the script and its output, and add a test that regenerating produces no diff.
+Parameters, per map:
+Symbol
+Meaning
+Default
+C0
+Starting cash
+1,50,000
+S
+Pass-Start reward
+20,000
+P_min
+Cheapest property price
+6,000
+P_max
+Most expensive property price
+40,000
+r0
+Base rent yield at group 1
+0.030
+r_step
+Rent yield increase per group
+0.012
+Derivation, for colour group g (1 to 8) and slot i within the group:
+price(g, i)   = round_to(P_min + (P_max - P_min) * ((g - 1) / 7) ^ 1.15 + i * step(g), 500)                 where step(g) = 500 for g <= 4, 1000 for g >= 5  yield(g)      = r0 + (g - 1) * r_step baseRent(g,i) = round_to(price(g, i) * yield(g), 50)  rent[0] = baseRent                     // undeveloped rent[groupOwned, level 0] = 2 * baseRent rent[1] = round_to(baseRent * 5,  50)  // Local Branch rent[2] = round_to(baseRent * 15, 50)  // Regional Office rent[3] = round_to(baseRent * 40, 100) // Corporate HQ rent[4] = round_to(baseRent * 50, 100) // Global Headquarters  buildCost(g)  = round_to(price(g, 0) * 0.55, 500) mortgage(g,i) = price(g, i) * 0.50 unmortgage    = mortgage * 1.10 sellBuilding  = buildCost * 0.50
+Transport group (4 spaces, price 10,000 each): rent 1,000 / 2,000 / 4,000 / 8,000 for 1, 2, 3 or 4 owned.
+Utility group (2 spaces, price 7,500 each): rent is the dice total multiplied by 400 if one is owned, 1,000 if both are owned.
+Fixed charges: GST Assessment 20,000 or 10% of net worth, player’s choice. Corporate Surcharge 10,000. Jail release fee 5,000. All configurable per room.
+Quick Game overrides: C0 = 2,00,000, S = 30,000, buildCost x 0.75, turn timer 25s, win at 2x starting net worth.
+7.1 Balance validation, required
+The formula is a starting point, not a guarantee. Before shipping, write a headless simulation harness in scripts/simulate.ts that plays 10,000 bot-only games per map and reports:
+	•	Median and 90th-percentile game length in turns, and in minutes at the default timer.
+	•	Win rate by seat position. First-seat advantage must stay under 5 percentage points above an even share.
+	•	Win rate by colour group monopolised, which identifies any group that is a dominant strategy.
+	•	How often a game ends in a two-player stalemate with no development, which is the classic failure mode.
+	•	Median turn on which the first monopoly forms.
+Tune r0, r_step and buildCost until Quick Game’s median length lands between 15 and 20 minutes and no colour group’s win rate exceeds the mean by more than 20%. Commit the final report to documentation/balance.md.
+8. Map 1 — METRO INDIA (complete board)
+This is the default map and the reference implementation. Build it exactly as specified. The ordering is not arbitrary: it tracks the real hierarchy of Indian commercial property, where Mumbai’s Bandra Kurla Complex and Delhi’s Connaught Place are the country’s most expensive office markets, Nariman Point and Worli–Lower Parel sit just below them, Gurugram’s Golf Course Road and Cyber City lead the NCR corridor, and Bengaluru and Hyderabad carry huge leasing volume at materially lower rents. An Indian player will recognise this ladder, and that recognition is a large part of why the map feels real.
+Theme: premium modern Indian business. Navy base, saffron and teal accents, warm white surfaces. Original line-art city skylines, one per group. Distinct colour per group.
+All 40 spaces, in order:
+#
+Space
+Type
+Group
+Price
+0
+Market Open
+Start
+—
+Collect 20,000
+1
+Guwahati — GS Road
+Property
+1 Emerging Metros
+6,000
+2
+Boardroom
+Card: Opportunity
+—
+—
+3
+Patna — Bailey Road
+Property
+1 Emerging Metros
+6,500
+4
+GST Assessment
+Tax
+—
+20,000 or 10%
+5
+Air Cargo Gateway
+Transport
+Transport
+10,000
+6
+Jaipur — Malviya Nagar
+Property
+2 Heritage Capitals
+10,000
+7
+Market Move
+Card: Market Shock
+—
+—
+8
+Lucknow — Gomti Nagar
+Property
+2 Heritage Capitals
+10,500
+9
+Bhopal — MP Nagar
+Property
+2 Heritage Capitals
+11,000
+10
+Compliance Hold
+Jail / Just visiting
+—
+—
+11
+Coimbatore — Avinashi Road
+Property
+3 Industrial Belts
+14,000
+12
+National Power Grid
+Utility
+Utility
+7,500
+13
+Ludhiana — Mall Road
+Property
+3 Industrial Belts
+14,500
+14
+Surat — Ring Road
+Property
+3 Industrial Belts
+15,000
+15
+Metro Rail Network
+Transport
+Transport
+10,000
+16
+Kochi — Marine Drive
+Property
+4 Port & Trade
+18,000
+17
+Boardroom
+Card: Opportunity
+—
+—
+18
+Visakhapatnam — Beach Road
+Property
+4 Port & Trade
+18,500
+19
+Ahmedabad — SG Highway
+Property
+4 Port & Trade
+19,000
+20
+Festive Break
+Free space
+—
+—
+21
+Pune — Hinjawadi
+Property
+5 Tech Corridors
+23,000
+22
+Market Move
+Card: Market Shock
+—
+—
+23
+Noida — Sector 62
+Property
+5 Tech Corridors
+24,000
+24
+Chennai — OMR
+Property
+5 Tech Corridors
+25,000
+25
+Highway Logistics Grid
+Transport
+Transport
+10,000
+26
+Kolkata — Salt Lake Sector V
+Property
+6 Metro Cores
+27,000
+27
+Hyderabad — HITEC City
+Property
+6 Metro Cores
+28,000
+28
+Fibre & Data Network
+Utility
+Utility
+7,500
+29
+Gurugram — Golf Course Road
+Property
+6 Metro Cores
+29,000
+30
+Audit Notice
+Go to jail
+—
+—
+31
+Bengaluru — MG Road
+Property
+7 Prime CBDs
+32,000
+32
+Mumbai — Worli–Lower Parel
+Property
+7 Prime CBDs
+33,000
+33
+Boardroom
+Card: Opportunity
+—
+—
+34
+Mumbai — Nariman Point
+Property
+7 Prime CBDs
+34,000
+35
+Port & Shipping Terminal
+Transport
+Transport
+10,000
+36
+Market Move
+Card: Market Shock
+—
+—
+37
+New Delhi — Connaught Place
+Property
+8 Marquee Districts
+38,000
+38
+Corporate Surcharge
+Tax
+—
+10,000
+39
+Mumbai — Bandra Kurla Complex
+Property
+8 Marquee Districts
+40,000
+That is 22 properties in 8 groups (2-3-3-3-3-3-3-2), 4 transport spaces, 2 utilities, 2 taxes, 6 card spaces, and 4 corner spaces.
+Special space copy, which must be original and India-flavoured, never translated Hasbro text:
+	•	Market Open (Start): “Funding round closed. Collect 20,000.”
+	•	Compliance Hold (Jail): “Paperwork pending.” Just visiting shows a separate, calmer state.
+	•	Audit Notice (Go to jail): “Your books are being reviewed. Report to Compliance Hold.”
+	•	Festive Break (Free space): nothing happens by default. A room option adds a pot of collected taxes, off by default, because it lengthens games.
+	•	GST Assessment: player chooses a flat 20,000 or 10% of net worth, which is a genuinely interesting decision and worth surfacing clearly.
+	•	Corporate Surcharge: flat 10,000.
+Run the Section 7 formula against the prices above to produce the rent schedules, build costs and mortgage values. Do not hand-author them.
+9. Maps 2, 3 and 4
+All four maps run on one engine. Map configuration is pure data. If you find yourself branching engine logic on map identity, the abstraction is wrong — stop and fix it.
+Build each to the same completeness as Map 1: 40 spaces in a stated order, groups, prices from the Section 7 formula with map-specific parameters, special spaces, a themed card deck, and both mobile and desktop rendering.
+Map 2 — BHARAT BAZAAR
+Theme: Tier-2 and Tier-3 India, the fast-growing cities away from the metros. This is the map that makes the game feel like it was made for the whole country rather than six cities.
+Visual identity: warm terracotta, mustard, indigo and off-white. Market-street and bazaar motifs, hand-painted signboard lettering, low-rise skylines.
+Economy tuning: lower P_max (28,000) and a flatter price curve, so monopolies form earlier and games run shorter. This is the best map for new players.
+Groups: 1 Small Towns (Erode, Warangal) · 2 District Headquarters (Nashik, Rajkot, Madurai) · 3 Growth Cities (Indore, Nagpur, Bhubaneswar) · 4 Trade Towns (Jalandhar, Hubballi, Vijayawada) · 5 Regional Capitals (Chandigarh, Kochi, Jaipur) · 6 Emerging Metros (Lucknow, Coimbatore, Visakhapatnam) · 7 Satellite Cities (Navi Mumbai, Greater Noida, Thane) · 8 Boom Corridors (Dholera, Amaravati).
+Transport: State Transport Depot, Freight Corridor Junction, Regional Airport, Inland Container Depot. Utilities: District Power Board, Rural Broadband Grid.
+Special spaces: Market Open · Municipal Hold · Harvest Break · Licence Inspection · Mandi Levy · Local Opportunity · Supply Disruption.
+Map 3 — UNICORN VALLEY
+Theme: the Indian startup ecosystem. Properties are sectors and campuses, not cities. Every company name must be invented; never use a real startup’s name or mark.
+Visual identity: dark surface, electric blue, violet and cyan accents, neon edge-glow, SaaS-dashboard cards, campus and co-working illustrations.
+Economy tuning: higher volatility. r_step raised to 0.016, event deck weighted toward large swings, and a funding-round mechanic (see below). The high-variance map, best for experienced players.
+Groups: 1 Garage Stage (Dorm Room Desk, Co-working Hot Desk) · 2 Seed Stage (Accelerator Floor, Angel Syndicate, Pitch Deck Lab) · 3 Series A (Product Studio, Growth Pod, Design Lab) · 4 Series B (Sales Engine, Data Platform, Cloud Cluster) · 5 Series C (Fintech Tower, Healthtech Campus, Edtech Hub) · 6 Growth Stage (Quick Commerce Grid, Logistics Mesh, Payments Rail) · 7 Pre-IPO (Unicorn Campus, Soonicorn Block, Mega Fund Floor) · 8 Listed (Main Board Listing, Index Inclusion).
+Transport: four Venture Funds, where rent scales with how many you hold. Utilities: Cloud Credits, Talent Pipeline.
+Map-specific mechanic — Funding Round: landing on a Series space with the full group owned lets the player take a one-time capital injection equal to 25% of the group’s combined price, in exchange for a permanent 10% rent reduction on that group. Implement as a structured effect, like any card, with no special-case engine code.
+Special spaces: Launch · Due Diligence Hold · Demo Day · Down Round · Burn Rate · Term Sheet · Funding Winter.
+Map 4 — BHARAT INFRA
+Theme: industrial corridors, ports, highways and energy. The long, heavy, strategic map.
+Visual identity: steel grey, high-vis amber, blueprint cyan on dark. Technical-drawing aesthetic, isometric infrastructure illustrations, grid overlays.
+Economy tuning: highest P_max (55,000), highest build costs, slowest development. Expect 45 to 90 minutes. Offer it in Classic mode only, and label it as the long map in the lobby.
+Groups: 1 Feeder Roads (Rural Link Road, Village Access Road) · 2 State Highways (State Highway Spur, District Bypass, Ring Road Segment) · 3 National Highways (Expressway Segment, Toll Plaza Node, Freight Lane) · 4 Industrial Parks (Textile Park, Auto Cluster, Electronics Zone) · 5 Special Economic Zones (Pharma SEZ, Chemicals SEZ, Engineering SEZ) · 6 Port Terminals (West Coast Terminal, East Coast Terminal, Transshipment Berth) · 7 Energy Assets (Solar Park, Offshore Wind Farm, Grid Interconnect) · 8 Strategic Corridors (Dedicated Freight Corridor, Industrial Smart Corridor).
+Transport: four Dedicated Freight Nodes. Utilities: National Grid Interconnect, Water Management Authority.
+Map-specific mechanic — Concession Period: each property carries a concession length in turns. Rent is normal during the concession and halves afterwards unless the owner pays a renewal fee equal to 20% of the purchase price. Adds a maintenance dimension without new engine concepts.
+Special spaces: Project Sanction · Clearance Pending · Shutdown Week · Environmental Review · Cess Levy · Project Win · Cost Overrun.
+Map data contract
+Every map exports one object conforming to a single MapDefinition type: metadata, theme tokens, the ordered space list, group definitions, economy parameters, the card decks, and any map-specific rule flags. Adding a fifth map must require no engine change whatsoever. Write a test that asserts every map satisfies the schema, that space counts and group sizes are correct, and that no two spaces share an id.
+10. Event decks
+Two decks per map, 16 cards each, all text original. The writing is where the game’s personality lives, so make it specific and dry rather than generic. An Indian player should read a card and recognise the situation.
+Deck A — BOARDROOM (opportunities). Deck B — MARKET MOVE (shocks).
+Starter set for Map 1. Write the remaining cards in the same register, and a distinct set per map.
+Boardroom:
+Card text
+Effect
+Government tender cleared at last. Collect 25,000.
+COLLECT 25000
+Your warehouse was reclassified. Collect 15,000.
+COLLECT 15000
+Festive quarter beat forecast. Collect 40,000.
+COLLECT 40000
+Input costs fell. Collect 5,000 per Local Branch you own.
+COLLECT_PER_DEVELOPMENT branch:5000
+A competitor’s lease lapsed. Advance to the next unowned property and buy at 10% off.
+MOVE_TO_NEXT_UNOWNED discount:0.10
+Export incentive credited. Collect 12,000.
+COLLECT 12000
+Compliance clean chit. Keep this card to leave Compliance Hold free.
+HOLD_CARD jail_release
+Your auditor found an error in your favour. Each player pays you 3,000.
+COLLECT_FROM_EACH 3000
+Monsoon arrived on time. Advance to Market Open.
+MOVE_TO 0 collectIfPassStart:true
+Land parcel revalued upward. Collect 10% of your net worth, capped at 50,000.
+COLLECT_PERCENT_NET_WORTH 0.10 cap:50000
+Market Move:
+Card text
+Effect
+Demand slowed across the sector. Pay 20,000.
+PAY 20000
+Regulatory penalty. Pay 15,000.
+PAY 15000
+Equipment failure at your main site. Pay 25,000.
+PAY 25000
+Annual maintenance due. Pay 4,000 per Local Branch and 10,000 per Corporate HQ.
+PAY_PER_DEVELOPMENT branch:4000 hq:10000
+Your books are being reviewed. Go to Compliance Hold. Do not collect.
+GO_TO_JAIL
+Interest rates moved against you. Pay 2,000 per mortgaged property.
+PAY_PER_MORTGAGE 2000
+A key client moved to a rival. Pay each player 2,500.
+PAY_EACH_PLAYER 2500
+Supply chain disruption. Rent on your Tech Corridors is halved for 2 rounds.
+RENT_MODIFIER group:5 multiplier:0.5 turns:2
+Rents in the district were revised. Advance to Bandra Kurla Complex.
+MOVE_TO 39
+Power tariff revision. Pay 8,000 for each utility you own.
+PAY_PER_UTILITY 8000
+Every card is a data row: id, deck, text per locale, structured effect, weight, and whether it is holdable. Adding one must never touch engine code. Hold a card’s text in the locale file, not in the effect definition.
+Two constraints on card design, learned from the genre: no card may send a player directly to bankruptcy with no decision in between — always route through forced liquidation — and the two decks must be roughly symmetric in expected value, within 10% of each other, or the economy drifts over a long game. Verify both in the simulation harness.
+11. AI opponents
+Bots exist for three reasons: solo play, filling empty seats so a game of two friends is still interesting, and substituting for a player who has dropped. All three matter in the Indian market, where a room often starts with two people and waits for a third who never arrives.
+Bots run server-side, inside the RPC layer or a scheduled Edge Function. Never in a client. A bot whose turn is executed by one player’s browser is both a cheat vector and a source of stalls when that browser closes.
+Three difficulty levels:
+Level
+Behaviour
+Novice
+Buys if affordable and cash stays above 20% of starting cash. Develops only complete groups, one level at a time. Never initiates trades, accepts trades with a positive immediate cash delta. Bids up to 80% of list price.
+Dealer
+Values properties by a heuristic: group-completion potential, blocking value against the leader, and expected rent per turn given board traffic. Initiates trades that complete its groups. Bids to true value. Mortgages before selling development.
+Tycoon
+Dealer, plus: tracks opponents’ cash and group needs, prices trades to extract surplus, targets the leader, holds cash before high-traffic stretches, and bids above list price to deny a completing group.
+All three share one evaluation function with different weights and a different lookahead depth. Do not write three separate bots.
+Required behaviours: a 1.5 to 3 second randomised think delay so turns feel human-paced rather than instant; bots never see hidden information, and a test must prove it by asserting the bot’s input is the same redacted snapshot a player receives; bots respond to trade offers within a bounded time; and a substituting bot inherits the absent player’s exact position and plays it without any state reset.
+Give each bot an Indian-market-appropriate name and a distinct token, and label it clearly in the UI. Never pass a bot off as a human player.
+12. Mobile-first interface
+Design at 360 px wide first, then scale up. Not the reverse. A 40-space board on a 360 px screen is the central design problem of this product, and solving it properly is the main reason to build it at all.
+12.1 The board on a phone
+The board is an SVG square that fits the viewport width with no horizontal scroll and no pinch-zoom required for normal play. Corner and edge tiles carry an icon, a colour band and a price; names truncate with the full name on tap.
+Provide two views, toggled by a persistent control:
+	•	Board view, default. The full board, auto-centred on the active player, with a tap on any tile opening its detail sheet.
+	•	List view. A vertical, scrollable list of all 40 spaces, grouped by colour, showing owner, development level and current rent. This is the view experienced players will actually use for planning, and it is far better than pinch-zooming a board. Many competitors omit it; do not.
+On tablets, show the board plus a side panel. On desktop, board centre, players left, activity log right.
+12.2 Layout rules
+	•	Every tap target at least 44 x 44 px.
+	•	Primary actions sit in a bottom action bar within thumb reach, never at the top.
+	•	Modals are bottom sheets on mobile, dialogs on desktop. A sheet must be dismissible without completing an action, except when a decision is mandatory, and then it shows the countdown.
+	•	No nested scroll containers. This breaks constantly on Android WebView.
+	•	Respect safe-area insets and support both orientations.
+	•	Never block the board with a non-dismissible overlay while a timer runs.
+12.3 Screens
+Home and quick-join · Lobby with room settings and seat assignment · Room with the board · Property detail sheet · Portfolio sheet with per-group development controls · Trade composer · Auction panel · Activity log · Post-game recap · Profile and statistics · Leaderboard · Settings.
+The trade composer is the hardest screen. Design it as a two-column, side-by-side ledger: what each side gives, with a running net-value indicator and a clear warning when an offer is obviously lopsided. On mobile it becomes two stacked panels with a swap control. Players must be able to build a multi-asset offer in under 30 seconds without leaving the screen. Budget real design time here; a clumsy trade UI kills the social core of the game.
+The auction panel must show the current high bid, who holds it, the countdown, and quick-bid buttons at +increment, +5x and all-in, plus a custom amount. Always show the bidder’s remaining cash, because the most common auction mistake is overbidding into insolvency.
+12.4 Animation
+Framer Motion, and all of it cosmetic. Dice roll, token movement along the path, cash changes counting up or down, property-acquired flourish, and development level-up. Every animation is skippable, every one respects prefers-reduced-motion, and none ever gates a state transition. The authoritative result is already known before the animation starts, and the UI must tolerate an animation being interrupted at any frame.
+Keep animation on the compositor: transform and opacity only, never animate layout properties. On a low-end Android device a layout-animating token will drop frames badly.
+12.5 Accessibility
+WCAG AA contrast throughout. Never encode information in colour alone — property groups also carry a pattern or an icon, which matters both for colour-blind players and for the cheap LCD panels common on budget phones. Full keyboard navigation on desktop. Screen-reader labels on every tile, giving name, owner, development level and rent. Announce turn changes and major events in a live region.
+13. Performance budgets for the Indian market
+These are pass/fail gates in CI, not aspirations. Most of this product’s players are on a budget or mid-range Android phone, often over congested mobile data, frequently on a metered pack. JavaScript parse and execute time is substantially worse on these devices than on an iPhone, and a heavy bundle fails before the game ever renders.
+Reference device profile for testing: mid-range Android, 4x CPU throttle, Slow 4G network throttle, 360 x 800 viewport, Chrome. Test on a real budget Android handset at least once per phase; emulation understates main-thread cost.
+Budget
+Limit
+Initial JS, gzipped, room route
+180 KB
+Initial JS, gzipped, landing route
+90 KB
+Largest Contentful Paint, throttled profile
+under 2.5 s
+Interaction to Next Paint
+under 200 ms
+Cumulative Layout Shift
+under 0.1
+Any single long task during play
+under 50 ms
+Total transfer to first playable frame
+under 400 KB
+Per-turn realtime payload
+under 8 KB
+Full snapshot payload
+under 60 KB
+Sustained frame rate during token animation
+50 fps or better
+Peak JS heap during a 6-player game
+under 120 MB
+Required techniques:
+	•	Server Components by default. Mark a component 'use client' only where interaction demands it.
+	•	Route-level code splitting, with trade, auction and settings UI all lazy-loaded.
+	•	Board art as inline SVG with symbol reuse, not bitmaps. Any raster asset is WebP or AVIF, under 150 KB, with explicit dimensions.
+	•	Self-hosted variable font, subset to the scripts actually shipped, font-display: swap.
+	•	Ship the game as an installable PWA with a service worker. Cache the shell, map data and assets so a returning player loads almost nothing over the network. This matters enormously on a metered connection.
+	•	Send deltas, not snapshots, on the hot path. Full snapshots only on join and recovery.
+	•	content-visibility: auto on off-screen panels.
+	•	No analytics or tag-manager script on the critical path.
+Low Data Mode, a user-facing toggle that is on by default when the Network Information API reports a slow connection or saveData: disables non-essential animation, drops decorative illustration, reduces presence heartbeat frequency, and batches realtime updates. Show the player it is on, and let them turn it off.
+Offline tolerance: if the socket drops, show a clear reconnecting state, keep the board readable, queue nothing locally, and on reconnect refetch the snapshot. Never let the UI silently drift from the server. A player on a train going through a tunnel should rejoin the same game, not a broken one.
+Add a bundle-size check and a Lighthouse CI run to the pipeline, with the budgets above as hard thresholds. A build that exceeds them fails.
+14. Localisation and number formatting
+14.1 Indian digit grouping, non-negotiable
+All in-game amounts use the Indian grouping system, where 150000 renders as 1,50,000 and not 150,000. Use Intl.NumberFormat('en-IN'). Getting this wrong is the single most obvious tell that a product was not built for India, and players notice it immediately.
+Format large amounts in lakh and crore once they cross the threshold: show 1,50,000 below ten lakh, then 12.5 lakh, then 1.2 crore. Implement one formatCredits() utility and use it everywhere; never inline a formatter. Write unit tests covering 999, 1000, 99999, 100000, 1000000, 10000000 and negative values.
+Always label amounts as credits, never with a rupee symbol, for the legal reasons in Section 1.2.
+14.2 Languages
+Ship English and Hindi at launch. Structure for, and add next: Tamil, Telugu, Bengali, Marathi, Kannada, Gujarati.
+	•	All user-facing strings in locale files. Zero hard-coded copy in components.
+	•	Proper pluralisation rules per locale, not string concatenation.
+	•	Detect from the browser, let the player override, persist the choice on the profile.
+	•	Test every layout in Hindi and Tamil, which run noticeably longer than English and will break a tight button or a truncated tile label.
+	•	Keep property names in their original form across locales — Bandra Kurla Complex stays Bandra Kurla Complex in Hindi — but translate all descriptions, card text and UI copy.
+	•	Use a font with full Devanagari and Tamil coverage, subset per locale so an English player never downloads Tamil glyphs.
+14.3 Voice and copy
+Write as an Indian business publication would: dry, specific, lightly wry, never slapstick and never a caricature of Indian English. Card text and event copy carry the game’s personality; spend real effort there. Avoid stereotypes, avoid regional jokes that punch at any particular state or community, and avoid anything that reads as mocking the civic or regulatory realities the theme draws on.
+14.4 Other locale details
+Asia/Kolkata as the default timezone. Dates as DD/MM/YYYY. Phone-number inputs, if ever added, default to +91. Names must accept a single-word name with no surname, which many Indian players have, so never require a last name or validate a minimum of two words.
+15. Social features, progression, moderation and anti-cheat
+15.1 Rooms and joining
+Joining must be frictionless, because the typical flow is one person creating a room and pasting the link into a group chat.
+	•	A 6-character alphanumeric join code, excluding visually ambiguous characters (0, O, I, 1).
+	•	A share link that deep-links straight into the lobby, with Web Share API support so it goes to a messaging app in one tap.
+	•	Anonymous auth, so a player can join with a display name and no account, and can upgrade to a full account later without losing statistics.
+	•	Public rooms list, private rooms by link, and spectator slots.
+	•	Room settings, host-only and locked once the game starts: map, mode, player cap, starting cash, turn timer, auctions on or off, even-build on or off, Festive Break pot on or off, bot count and difficulty.
+15.2 Progression
+Achievements, player statistics (games, wins, win rate, highest net worth, favourite map, most-owned group), a leaderboard with weekly and all-time views, and a post-game recap showing net worth over time, the turn the game turned, and the most profitable property. Recaps are highly shareable and are the cheapest growth mechanic available; render one as an image for sharing.
+Friends, invitations, and a rematch button that recreates the same room with the same players in one tap.
+15.3 Moderation and safety
+Per Section 1.3, default public rooms to quick-phrase chat only — a fixed set such as “Good move”, “Trade?”, “Hurry up”, “Well played” — which eliminates the main abuse surface at no real cost to the experience. Free text is allowed only in private rooms.
+Provide: display-name filtering against a profanity list covering English and major Indian languages, including transliterated forms; a report action on every player; a block action that prevents future matchmaking; rate limits on chat; and an audit trail for reports. Players must be able to mute any player mid-game without leaving.
+15.4 Anti-cheat
+Server authority eliminates most cheating by construction. Beyond it:
+	•	Rate-limit every RPC per user, per room, with a sensible burst allowance.
+	•	Validate every payload with Zod at the Edge Function boundary and again in SQL.
+	•	Never return hidden information in any payload, including another player’s held cards or the deck order. Write a test that inspects actual response bodies for leakage, not just the typed interface.
+	•	Log every action with its actor, and surface the log to players as the activity feed, so disputes are resolvable.
+	•	Detect and flag collusion signals for review: repeated wildly lopsided trades between the same pair across games. Flag for human review; never auto-ban.
+	•	Never seed a shuffle or dice from anything a client supplies or can observe.
+16. Testing
+The engine is pure, so it is cheap to test exhaustively. There is no excuse for untested rules.
+Unit (Vitest), targeting 90%+ coverage of src/game/:
+	•	Rent: a table-driven matrix across every group, every development level, group-owned and not, mortgaged and not, owner and teammate landing, and every event modifier. This is the largest test file in the project.
+	•	Development legality: every even-build boundary, mortgage interaction, affordability edge, and supply limit.
+	•	Bankruptcy: every settlement path, including chained insolvency and bankruptcy mid-auction and mid-trade.
+	•	Movement: every edge case named in Section 6.3, each as its own named test.
+	•	Trade validation at execution time, with state mutated between offer and acceptance.
+	•	Card effect resolution, one test per effect kind, plus deck exhaustion and reshuffle.
+	•	Net worth, against a fixed set of hand-computed portfolios.
+	•	formatCredits() across the boundary values in Section 14.1.
+Property-based tests: generate random legal action sequences and assert invariants that must hold after every action — total credits in the system equal the starting total plus bank injections minus bank withdrawals; no player has negative cash; every property has at most one owner; development levels within a group never differ by more than one; the sum of seats in rotation plus bankrupt players equals the starting player count.
+Database and security: RLS negative tests for every bullet in Section 5.2, run as an authenticated non-member and as a seated player attempting a forbidden write. Idempotency test replaying the same action_id 50 times concurrently and asserting exactly one effect. Concurrency test firing simultaneous conflicting actions in one room and asserting a consistent final state.
+End-to-end (Playwright):
+	•	A full four-browser game, lobby to winner, in a single test. This is the acceptance test for the whole product.
+	•	Disconnect and reconnect mid-turn, asserting resumed state.
+	•	A contested auction across three clients.
+	•	A multi-asset trade, offered, countered, accepted.
+	•	A forced-liquidation-into-bankruptcy sequence.
+	•	Mobile viewport run at 360 x 800 asserting no horizontal scroll on any screen.
+	•	Turn-timeout auto-resolution with a client that goes idle.
+Simulation: the balance harness from Section 7.1, run in CI on a schedule, failing if any balance metric drifts outside its band.
+CI gates: tsc --noEmit, ESLint, Vitest, SQL tests, Playwright, Lighthouse CI against the Section 13 budgets, and a bundle-size check. All must pass before merge.
+17. Build order and acceptance
+Build in this order. Do not start a phase until the previous one’s gate passes. At the end of each phase, report what works, what does not, and what you deferred.
+Phase 1 — Engine, headless. Types, the map data contract, the economy generator, Map 1’s full data, the state machine, movement, rent, development, mortgage, auctions, trades, bankruptcy, cards. No UI, no database, no network. Gate: the full unit and property-based suites pass, and two bots can play a complete game in a Node script.
+Phase 2 — Database and security. Migrations, every table, constraints, indexes, RLS policies, the RPCs, get_game_snapshot, the idempotency mechanism, the pg_cron sweep. Gate: RLS negative tests, idempotency test and concurrency test all pass against a local Supabase.
+Phase 3 — Multiplayer loop. Auth including anonymous, lobby, room creation and joining, Realtime broadcast from triggers, Presence, reconnection, turn timers. Gate: four real browsers complete a game with a forced disconnect and reconnect, with no desync.
+Phase 4 — Interface. The board, both views, all screens from Section 12.3, the trade composer, the auction panel, animation, accessibility. Gate: the mobile Playwright run passes at 360 x 800, and the Section 13 budgets are met.
+Phase 5 — Depth. Bots at all three levels, Maps 2 to 4, event decks per map, teams mode, Quick Game tuning. Gate: all four maps complete a bot-only game, and the balance report meets its bands.
+Phase 6 — Social and polish. Statistics, achievements, leaderboard, friends, invitations, rematch, post-game recap and share image, localisation in English and Hindi, PWA and Low Data Mode, moderation tooling. Gate: the full CI suite passes, and the Section 0 definition of done is satisfied line by line.
+Documentation to produce in documentation/: an architecture overview; the complete rules as players will read them; the map authoring guide; the economy model with the balance report; the RLS policy rationale; a runbook for deployment and migrations; and an ADR for every significant decision, starting with where rule logic lives and why.
+Working agreement
+Write tests alongside the code, not afterwards. Prefer deleting code to adding configuration. If a requirement here turns out to be wrong once you are in the implementation, say so and propose the alternative rather than quietly working around it. State your assumptions. If something in this brief is ambiguous or self-contradictory, ask before building on the ambiguity.
+Do not report a phase complete on the basis of code that has never been executed.
