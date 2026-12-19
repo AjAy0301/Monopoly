@@ -6,8 +6,19 @@
 
 - Fixed the new lobby, room and API import paths and Next.js route parameter types.
 - Switched the web build from static export to a server build so API routes compile and run; the standalone offline builder remains available through `npm run offline`.
+- Added multiplayer lobby at `/lobby` with room creation, join-by-code and public room listing.
+- Added room page at `/room/[id]` with Supabase Realtime Broadcast for state sync and Presence for online indicators.
+- Added Supabase PostgreSQL schema (rooms, actions, room_presence tables) with RLS policies and broadcast triggers.
+- Added Zustand multiplayer store for connection state, room management and bot control.
+- Added `/api/rooms` and `/api/rooms/[id]` and `/api/rooms/[id]/actions` REST endpoints.
+- Added visual effects layer: particle bursts on actions, screen shake on big payments, toast notifications, turn timer, expanded sound effects.
+- Added Supabase client library, multiplayer helpers (createRoom, joinRoom, submitAction, fetchLobby, leaveRoom).
+- Added Deno Edge Function scaffold for authoritative server-side game engine.
+- Local game page now links to the multiplayer lobby via a players icon in the header.
 
-### 2026-12-18
+## Unreleased
+
+### 2026-12-19
 
 - Initialized Git and added collaboration instructions.
 - Added the extracted project brief, context, dependency graph and maintenance guidelines.

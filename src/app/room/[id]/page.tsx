@@ -221,15 +221,15 @@ function RoomInner() {
               {modes[game.mode].name}
             </div>
             <nav>
-              <button className="icon" onClick={() => setSound(!sound)} aria-label={sound ? 'Mute' : 'Sound'}>
+              <button className="icon-btn" onClick={() => setSound(!sound)} aria-label={sound ? 'Mute' : 'Sound'}>
                 {sound ? <Volume2 size={21} /> : <VolumeX size={21} />}
               </button>
               {connection === 'connected' && <span className="connection-indicator connected"><Wifi size={16}/></span>}
               {connection === 'disconnected' && <span className="connection-indicator disconnected"><WifiOff size={16}/></span>}
-              <button className="icon" onClick={() => navigator.clipboard.writeText(roomParam)} title="Copy code">
+              <button className="icon-btn" onClick={() => navigator.clipboard.writeText(roomParam)} title="Copy code">
                 <Copy size={16} />
               </button>
-              <button className="new" onClick={() => { window.location.href = '/lobby' }}>
+              <button className="new-btn" onClick={() => { window.location.href = '/lobby' }}>
                 <LogOut size={14} /> Leave
               </button>
             </nav>

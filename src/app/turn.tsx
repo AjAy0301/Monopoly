@@ -38,11 +38,11 @@ function Decision({
   children: ReactNode
 }) {
   return (
-    <div className="decision">
-      <span className="eyebrow">{label}</span>
+    <div className="stage-content">
+      <span className="stage-eyebrow">{label}</span>
       <h2>{title}</h2>
       {note && <p>{note}</p>}
-      <div className="actions">{children}</div>
+      <div className="action-grid">{children}</div>
     </div>
   )
 }
@@ -52,7 +52,7 @@ export function OfferSummary({ g }: { g: Game }) {
   const items = (ids: number[], cash: number) =>
     [...ids.map((i) => tiles[i].name), ...(cash ? [fmt(cash) + ' credits'] : [])].join(', ') || 'Nothing'
   return (
-    <div className="terms">
+    <div className="terms-panel">
       <p>
         <b>{g.players[g.turn].name} gives</b> {items(o.give, o.pay)}
       </p>
@@ -74,13 +74,13 @@ export function Turn({ g, send, open }: Controls) {
     'Round ' + String(g.round).padStart(2, '0') + ' / ' + String(modes[g.mode].limit).padStart(2, '0')
   if (g.phase === 'won')
     return (
-      <div className="decision">
-        <Trophy size={48} color="var(--gold)" />
+      <div className="stage-content win-screen">
+        <Trophy size={48} className="win-icon" />
         <h2>{g.players[g.winner].name === 'You' ? 'You win!' : g.players[g.winner].name + ' wins!'}</h2>
         <p>
           {fmt(worth(g, g.winner))} net worth · Round {g.round}
         </p>
-        <div className="results">
+        <div className="results-panel">
           {g.players
             .map((q, i) => ({ name: q.name, total: worth(g, i), out: q.out }))
             .sort((a, b) => b.total - a.total)
@@ -91,18 +91,18 @@ export function Turn({ g, send, open }: Controls) {
               </div>
             ))}
         </div>
-        <button className="gold" onClick={() => open('new')}>
+        <button className="primary-btn" onClick={() => open('new')}>
           Play again
         </button>
       </div>
     )
   if (p.bot)
     return (
-      <div className="ready bot-turn">
-        <span className="eyebrow">{label}</span>
+      <div className="stage-ready bot-stage">
+        <span className="stage-eyebrow">{label}</span>
         <h1>{title}</h1>
         {g.phase === 'roll' ? <Avatar seat={seat} /> : <Dice g={g} />}
-        <div className="bot-status">
+        <div className="status-pill">
           {g.phase === 'auction'
             ? 'Considering a bid'
             : g.phase === 'trade'
@@ -126,25 +126,27 @@ export function Turn({ g, send, open }: Controls) {
               (p.hold === 3 ? 'Another miss costs 5,000, then you move.' : 'Or pay 5,000 before rolling.')
             }
           >
-            <button className="gold" onClick={() => send({ type: 'roll' })}>
+            <button className="primary-btn" onClick={() => send({ type: 'roll' })}>
               <Dices />
               Try doubles
             </button>
             {p.pass ? (
-              <button onClick={() => send({ type: 'free' })}>Use pass</button>
+              <button className="secondary-btn" onClick={() => send({ type: 'free' })}>
+                Use pass
+              </button>
             ) : (
-              <button disabled={p.cash < 5000} onClick={() => send({ type: 'payFee' })}>
+              <button className="secondary-btn" disabled={p.cash < 5000} onClick={() => send({ type: 'payFee' })}>
                 Pay 5,000
               </button>
             )}
           </Decision>
         )
       return (
-        <div className="ready">
-          <span className="eyebrow">{label}</span>
+        <div className="stage-ready">
+          <span className="stage-eyebrow">{label}</span>
           <h1>{title}</h1>
           <Dice g={g} />
-          <button className="gold roll" onClick={() => send({ type: 'roll' })}>
+          <button className="primary-btn roll-btn" onClick={() => send({ type: 'roll' })}>
             <Dices />
             {g.doubles ? 'Roll again' : 'Roll dice'}
           </button>
@@ -162,15 +164,15 @@ export function Turn({ g, send, open }: Controls) {
             (tile.type === 'Utility' ? 'Rent 400 × roll' : 'Base rent ' + fmt(base))
           }
         >
-          <button className="gold" disabled={p.cash < g.price} onClick={() => send({ type: 'buy' })}>
+          <button className="primary-btn" disabled={p.cash < g.price} onClick={() => send({ type: 'buy' })}>
             <Building2 />
             Buy {fmt(g.price)}
           </button>
-          <button onClick={() => send({ type: 'decline' })}>
+          <button className="secondary-btn" onClick={() => send({ type: 'decline' })}>
             <Gavel />
             Auction
           </button>
-          <button className="link" onClick={() => open({ tile: tile.id })}>
+          <button className="tertiary-btn" onClick={() => open({ tile: tile.id })}>
             View details
           </button>
         </Decision>
@@ -189,13 +191,13 @@ export function Turn({ g, send, open }: Controls) {
             fmt(p.cash)
           }
         >
-          <button className="gold" disabled={min > p.cash} onClick={() => send({ type: 'bid', amount: min })}>
+          <button className="primary-btn" disabled={min > p.cash} onClick={() => send({ type: 'bid', amount: min })}>
             Bid {fmt(min)}
           </button>
-          <button disabled={min + 2000 > p.cash} onClick={() => send({ type: 'bid', amount: min + 2000 })}>
+          <button className="secondary-btn" disabled={min + 2000 > p.cash} onClick={() => send({ type: 'bid', amount: min + 2000 })}>
             Bid {fmt(min + 2000)}
           </button>
-          <button onClick={() => send({ type: 'pass' })}>Pass</button>
+          <button className="tertiary-btn" onClick={() => send({ type: 'pass' })}>Pass</button>
         </Decision>
       )
     }
@@ -206,10 +208,10 @@ export function Turn({ g, send, open }: Controls) {
           title="GST assessment"
           note="Choose a flat payment or 10% of net worth."
         >
-          <button className="gold" onClick={() => send({ type: 'tax', flat: false })}>
+          <button className="primary-btn" onClick={() => send({ type: 'tax', flat: false })}>
             10% · {fmt(Math.round(worth(g, seat) / 10))}
           </button>
-          <button onClick={() => send({ type: 'tax', flat: true })}>Flat 20,000</button>
+          <button className="secondary-btn" onClick={() => send({ type: 'tax', flat: true })}>Flat 20,000</button>
         </Decision>
       )
     case 'debt': {
@@ -226,11 +228,11 @@ export function Turn({ g, send, open }: Controls) {
           }
         >
           {choices.length ? (
-            <button className="gold" onClick={() => open({ portfolio: seat })}>
+            <button className="primary-btn" onClick={() => open({ portfolio: seat })}>
               Raise cash
             </button>
           ) : (
-            <button className="gold" onClick={() => send({ type: 'resign' })}>
+            <button className="primary-btn" onClick={() => send({ type: 'resign' })}>
               Declare bankruptcy
             </button>
           )}
@@ -245,7 +247,7 @@ export function Turn({ g, send, open }: Controls) {
           title={deck ? 'Market Move' : 'Boardroom'}
           note={decks[deck][id].text}
         >
-          <button className="gold" onClick={() => send({ type: 'card' })}>
+          <button className="primary-btn" onClick={() => send({ type: 'card' })}>
             <Tickets />
             Resolve card
           </button>
@@ -256,11 +258,11 @@ export function Turn({ g, send, open }: Controls) {
       return (
         <Decision label={'Offer from ' + active.name} title={p.name + ', trade?'}>
           <OfferSummary g={g} />
-          <button className="gold" onClick={() => send({ type: 'accept' })}>
+          <button className="primary-btn" onClick={() => send({ type: 'accept' })}>
             <Handshake />
             Accept
           </button>
-          <button onClick={() => send({ type: 'reject' })}>Decline</button>
+          <button className="secondary-btn" onClick={() => send({ type: 'reject' })}>Decline</button>
         </Decision>
       )
     case 'end': {
@@ -282,12 +284,12 @@ export function Turn({ g, send, open }: Controls) {
           title={tile.name}
           note={result}
         >
-          <button className="gold" onClick={() => send({ type: 'end' })}>
+          <button className="primary-btn" onClick={() => send({ type: 'end' })}>
             {g.doubles ? 'Continue' : 'End turn'}
             <ArrowRight />
           </button>
           {d.owner === seat && tile.build && (
-            <button onClick={() => open({ tile: tile.id })}>
+            <button className="tertiary-btn" onClick={() => open({ tile: tile.id })}>
               <CircleDollarSign />
               Manage
             </button>

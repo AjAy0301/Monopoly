@@ -1,5 +1,6 @@
-import type { Metadata } from 'next'
 import './style.css'
+import './design.css'
+import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: 'Vyapaar Empire · Metro India',

@@ -46,30 +46,35 @@ const labels: Record<number, string> = {
   39: 'BKC',
 }
 export const tint = (id: number) => special[id]?.[2] ?? shades[Number(tiles[id].group[0])]
-export const tokenStyle = (seat: number) => ({ '--player': colors[seat] }) as CSSProperties
+export const tokenStyle = (seat: number) => ({ '--player': colors[seat], '--player-color': colors[seat] } as CSSProperties)
+
 export function Avatar({ seat }: { seat: number }) {
-  const style = {
-    ...tokenStyle(seat),
-    backgroundPosition: (seat % 2 ? '100%' : '0') + ' ' + (seat > 1 ? '100%' : '0'),
-  }
-  return <span data-seat={seat} className="avatar" style={style} aria-hidden="true" />
+  const initials = ['Y', 'A', 'M', 'K']
+  return (
+    <div
+      className="player-avatar"
+      style={{
+        borderColor: colors[seat],
+        background: `linear-gradient(135deg, ${colors[seat]}44, ${colors[seat]}22)`,
+      }}
+    >
+      {initials[seat]}
+    </div>
+  )
 }
+
 export function Coin() {
   return <i className="coin" aria-hidden="true" />
 }
+
 export function Dice({ g }: { g: Game }) {
   const pips = [[], [5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9]]
   return (
-    <div
-      className="dice"
-      key={g.rolls}
-      role="img"
-      aria-label={g.rolls ? 'Rolled ' + g.dice.join(' and ') : 'Two dice'}
-    >
+    <div className="dice-container" key={g.rolls} role="img" aria-label={g.rolls ? 'Rolled ' + g.dice.join(' and ') : 'Two dice'}>
       {g.dice.map((n, i) => (
-        <div className="die" key={i}>
+        <div className={'die' + (g.rolls ? ' rolling' : '')} key={i}>
           {pips[n].map((k) => (
-            <span key={k} style={{ gridArea: Math.ceil(k / 3) + ' / ' + (((k - 1) % 3) + 1) }} />
+            <span key={k} className="die-pip" style={{ gridArea: Math.ceil(k / 3) + ' / ' + (((k - 1) % 3) + 1) }} />
           ))}
         </div>
       ))}
@@ -77,24 +82,14 @@ export function Dice({ g }: { g: Game }) {
   )
 }
 
-export function Board({
-  g,
-  inspect,
-  children,
-  fast,
-}: {
-  g: Game
-  inspect: (id: number) => void
-  children: ReactNode
-  fast: boolean
-}) {
+export function Board({ g, inspect, children, fast }: { g: Game; inspect: (id: number) => void; children: ReactNode; fast: boolean }) {
   const boardRef = useRef<HTMLElement>(null)
   const previous = useRef(g)
   useLayoutEffect(() => {
     const from = previous.current
     previous.current = g
-    const start = from.players[g.turn]?.pos,
-      current = g.players[g.turn]
+    const start = from.players[g.turn]?.pos
+    const current = g.players[g.turn]
     if (
       !boardRef.current ||
       fast ||
@@ -104,7 +99,7 @@ export function Board({
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     )
       return
-    const token = boardRef.current.querySelector<HTMLElement>('[data-seat="' + g.turn + '"]')
+    const token = boardRef.current.querySelector<HTMLElement>('[data-token="' + g.turn + '"]')
     if (!token) return
     const cells = boardRef.current.querySelectorAll<HTMLElement>('.tile')
     const target = cells[current.pos].getBoundingClientRect()
@@ -114,7 +109,7 @@ export function Board({
       const box = cells[(start + i) % tiles.length].getBoundingClientRect()
       const x = box.left - target.left + (box.width - target.width) / 2
       const y = box.top - target.top + (box.height - target.height) / 2
-      return { transform: 'translate(' + x + 'px,' + y + 'px) scale(1.25)' }
+      return { transform: 'translate(' + x + 'px,' + y + 'px) scale(1.3)' }
     })
     frames.push({ transform: 'translate(0px,0px) scale(1)' })
     const animation = token.animate(frames, {
@@ -123,82 +118,80 @@ export function Board({
     })
     return () => animation.cancel()
   }, [g, fast])
+
   return (
-    <section ref={boardRef} className="board" aria-label="Metro India board">
-      {tiles.map(({ id, name, price, group }) => {
-        const [row, column] =
-          id < 10 ? [11, 1 + id] : id < 20 ? [21 - id, 11] : id < 30 ? [1, 31 - id] : [id - 29, 1]
-        const [Icon, title] = special[id] ?? []
-        const { owner, level, pledged } = g.deeds[id]
-        const label = title ?? labels[id] ?? name.split(' — ')[0]
-        const position = g.players.flatMap((p, i) => (p.pos === id && !p.out ? [i] : []))
-        const edge = id < 10 ? 'bottom' : id < 20 ? 'right' : id < 30 ? 'top' : 'left'
-        const tag =
-          owner >= 0
-            ? g.players[owner].name +
-              ', ' +
-              (pledged ? 'mortgaged' : levels[level] + ', rent ' + fmt(charge(g, id, g.dice[0] + g.dice[1])))
-            : price
-              ? 'Available for ' + fmt(price)
-              : ''
-        return (
-          <button
-            key={id}
-            type="button"
-            aria-label={name + ' ' + tag}
-            title={name + ' ' + tag}
-            onClick={() => inspect(id)}
-            style={
-              {
-                gridRow: row,
-                gridColumn: column,
-                '--tint': tint(id),
-                '--owner': colors[owner],
-              } as CSSProperties
-            }
-            className={[
-              'tile',
-              edge,
-              Icon ? 'special' : 'plot',
-              id % 10 === 0 ? 'corner' : '',
-              position.length ? 'occupied' : '',
-              owner >= 0 ? 'claimed' : '',
-              position.includes(actor(g)) ? 'here' : '',
-            ].join(' ')}
-          >
-            {Icon ? <Icon className="tile-icon" /> : <span className="band" />}
-            <strong className={label.length > 8 ? 'long' : ''}>{label}</strong>
-            {!Icon && (
-              <small>
-                {owner === -1 ? (
-                  <>
-                    <Coin />
-                    {price / 1000}k
-                  </>
-                ) : (
-                  <>
-                    <b>{g.players[owner].name.slice(0, 1)}</b>
-                    {pledged ? 'Loan' : level ? 'L' + level : price / 1000 + 'k'}
-                  </>
-                )}
-              </small>
-            )}
-            <span className="mini">
-              {Icon ? '' : label.slice(0, 3)}
-              {!Icon && <em>{price / 1000}k</em>}
-            </span>
-            {!!position.length && (
-              <span className="tokens" title={position.map((i) => g.players[i].name).join(', ')}>
-                {position.map((i) => (
-                  <Avatar seat={i} key={i} />
-                ))}
+    <div className="board-wrap">
+      <section ref={boardRef} className="board" aria-label="Metro India board">
+        {tiles.map(({ id, name, price, group }) => {
+          const [row, column] =
+            id < 10 ? [11, 1 + id] : id < 20 ? [21 - id, 11] : id < 30 ? [1, 31 - id] : [id - 29, 1]
+          const [Icon, title] = special[id] ?? []
+          const { owner, level, pledged } = g.deeds[id]
+          const label = title ?? labels[id] ?? name.split(' — ')[0]
+          const position = g.players.flatMap((p, i) => (p.pos === id && !p.out ? [i] : []))
+          const edge = id < 10 ? 'bottom' : id < 20 ? 'right' : id < 30 ? 'top' : 'left'
+          const isCorner = id % 10 === 0
+          const isHere = position.includes(actor(g))
+          const shortName = label.length > 10 ? label.slice(0, 9) + '…' : label
+
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-label={name + ' ' + (owner >= 0 ? (pledged ? 'mortgaged' : levels[level] + ', rent ' + fmt(charge(g, id, g.dice[0] + g.dice[1]))) : price ? 'Available for ' + fmt(price) : '')}
+              title={name + ' ' + (owner >= 0 ? g.players[owner].name + (pledged ? ' mortgaged' : ' L' + level) : price ? fmt(price) : '')}
+              onClick={() => inspect(id)}
+              style={
+                {
+                  gridRow: row,
+                  gridColumn: column,
+                  '--tint': tint(id),
+                  '--owner': colors[owner],
+                } as CSSProperties
+              }
+              className={[
+                'tile',
+                edge,
+                Icon ? 'special' : 'plot',
+                isCorner ? 'corner' : '',
+                position.length ? 'occupied' : '',
+                owner >= 0 ? 'claimed' : '',
+                isHere ? 'here' : '',
+              ].join(' ')}
+            >
+              {Icon ? <Icon className="tile-icon" /> : <span className="band" />}
+              <strong>{shortName}</strong>
+              {!Icon && (
+                <small>
+                  {owner === -1 && price > 0 ? (
+                    <>
+                      <span className="price-tag">{fmt(price)}</span>
+                    </>
+                  ) : owner >= 0 ? (
+                    <span className="owner-badge">{g.players[owner].name[0]}</span>
+                  ) : null}
+                </small>
+              )}
+              <span className="mini">
+                <span className="mini-label">
+                  {shortName}
+                  {!Icon && price > 0 && <em>{price >= 1000 ? (price / 1000) + 'k' : price}</em>}
+                </span>
               </span>
-            )}
-            <span className="sr">{group}</span>
-          </button>
-        )
-      })}
-      <div className="scene">{children}</div>
-    </section>
+              {!!position.length && (
+                <div className="tokens-row">
+                  {position.map((i) => (
+                    <div key={i} data-token={i} className="token" style={{ '--player-color': colors[i] } as CSSProperties} title={g.players[i].name}>
+                      {g.players[i].name[0]}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </button>
+          )
+        })}
+        <div className="stage">{children}</div>
+      </section>
+    </div>
   )
 }

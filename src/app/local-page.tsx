@@ -172,7 +172,7 @@ export default function LocalPage() {
           </div>
           <nav aria-label="Game menu">
             <button
-              className="icon"
+              className="icon-btn"
               onClick={toggleSound}
               aria-label={sound ? 'Mute sound' : 'Enable sound'}
               title={sound ? 'Mute sound' : 'Enable sound'}
@@ -180,14 +180,17 @@ export default function LocalPage() {
               {sound ? <Volume2 /> : <VolumeX />}
             </button>
             <button
-              className="icon"
+              className="icon-btn"
               onClick={() => open('help')}
               aria-label="How to play"
               title="How to play"
             >
               <CircleHelp />
             </button>
-            <button className="new" onClick={() => open('new')}>
+            <button className="icon-btn" onClick={() => window.location.href = '/lobby'} title="Multiplayer lobby">
+              <UsersRound />
+            </button>
+            <button className="new-btn" onClick={() => open('new')}>
               <Plus />
               New game
             </button>
@@ -217,7 +220,7 @@ export default function LocalPage() {
         </Board>
         <aside>
           <section className="players box">
-            <div className="section-title">
+            <div className="card-header">
               <UsersRound />
               <h2>Players</h2>
               <button className="target" title={modes[g.mode].goal} onClick={() => open('help')}>
@@ -274,10 +277,10 @@ export default function LocalPage() {
             </div>
           </section>
           <section className="box activity">
-            <div className="section-title">
+            <div className="card-header">
               <HistoryIcon />
               <h2>Game log</h2>
-              <button className="icon" onClick={() => open('log')} aria-label="Expand game log">
+              <button className="icon-btn" onClick={() => open('log')} aria-label="Expand game log">
                 <Maximize2 />
               </button>
             </div>

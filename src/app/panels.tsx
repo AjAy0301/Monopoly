@@ -61,8 +61,8 @@ export function Dialog({
         if (e.target === e.currentTarget) close()
       }}
     >
-      <div className="modal">
-        <div className="section-title">
+      <div className="glass-card">
+        <div className="card-header">
           {back && (
             <button className="icon" aria-label="Back" onClick={back}>
               <ArrowLeft />
@@ -105,18 +105,18 @@ export function Setup({ g, start }: { g: Game; start: (players: Seat[], mode: Mo
     >
       <p>Play against bots or pass this device between friends.</p>
       <h3>Game mode</h3>
-      <div className="segments">
+      <div className="segment-grid">
         {(Object.keys(modes) as Mode[]).map((m) => (
           <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>
             {modes[m].name}
           </button>
         ))}
       </div>
-      <p className="hint">
+      <p className="mode-hint">
         {modes[mode].goal} · {modes[mode].limit} rounds max · {fmt(modes[mode].start)} starting credits
       </p>
       <h3>Players</h3>
-      <div className="segments">
+      <div className="segment-grid">
         {[2, 3, 4].map((i) => (
           <button key={i} type="button" aria-pressed={i === count} onClick={() => setCount(i)}>
             {i} players
@@ -124,7 +124,7 @@ export function Setup({ g, start }: { g: Game; start: (players: Seat[], mode: Mo
         ))}
       </div>
       {seats.slice(0, count).map((p, i) => (
-        <div className="seat" key={i}>
+        <div className="player-row" key={i}>
           <Avatar seat={i} />
           <input
             aria-label={'Player ' + (i + 1) + ' name'}
@@ -151,7 +151,7 @@ export function Setup({ g, start }: { g: Game; start: (players: Seat[], mode: Mo
       ) : (
         g.rolls > 0 && g.phase !== 'won' && <p>Starting over will replace this saved match.</p>
       )}
-      <button className="gold wide" disabled={!valid}>
+      <button className="primary-btn wide-btn" disabled={!valid}>
         Start game <ArrowRight />
       </button>
     </form>
@@ -201,7 +201,7 @@ export function Ledger({ g, open, seat }: { g: Game; open: (p: Panel) => void; s
             .map((t) => {
               const d = g.deeds[t.id]
               return (
-                <button className="ledger" key={t.id} onClick={() => open({ tile: t.id })}>
+                <button className="ledger-item" key={t.id} onClick={() => open({ tile: t.id })}>
                   <i style={{ backgroundColor: tint(t.id) }} />
                   <span>
                     {t.name}
@@ -245,8 +245,8 @@ export function Property({ g, id, send }: { g: Game; id: number; send: Controls[
   const ops = options(g, id)
   const names = { build: 'Develop', sell: 'Sell level', mortgage: 'Mortgage', release: 'Lift mortgage' }
   return (
-    <div className="detail">
-      <span style={{ color: tint(id) }}>
+    <div className="glass-card property-detail">
+      <span className="property-tag" style={{ color: tint(id) }}>
         {t.group === '—' ? t.type : t.group.replace(/^\d /, ' ')} · Space {id + 1}
       </span>
       <h2>{t.name}</h2>
@@ -285,7 +285,7 @@ export function Property({ g, id, send }: { g: Game; id: number; send: Controls[
             <>
               <h3>Rent schedule</h3>
               {t.rents.map((r, i) => (
-                <div className="rate" key={i}>
+                <div className="rate-row" key={i}>
                   <span>
                     {levels[i]} {d.owner >= 0 && d.level === i ? '· Current' : ''}
                   </span>
@@ -309,7 +309,7 @@ export function Property({ g, id, send }: { g: Game; id: number; send: Controls[
           </p>
           <h3>Group ownership</h3>
           {set.map((s) => (
-            <div className="rate" key={s.id}>
+            <div className="rate-row" key={s.id}>
               <span>{s.name}</span>
               <b>
                 {g.players[g.deeds[s.id].owner]?.name ?? '—'}{' '}
@@ -318,11 +318,11 @@ export function Property({ g, id, send }: { g: Game; id: number; send: Controls[
             </div>
           ))}
           {d.owner === actor(g) && !g.players[d.owner].bot && (
-            <div className="actions">
+            <div className="action-grid">
               {ops.map((op) => (
                 <button
                   key={op}
-                  className={op === 'build' ? 'gold' : ''}
+                  className={op === 'build' ? 'primary-btn' : 'secondary-btn'}
                   onClick={() => send({ type: 'manage', id, op })}
                 >
                   {names[op]} · {fmt(Math.abs(proceeds(g, id, op)))}
@@ -367,7 +367,7 @@ export function TradeForm({ g, send }: Controls) {
         </select>
       </label>
       <p>Include at least one property. Clear mortgages and sell group development before trading.</p>
-      <div className="exchange">
+      <div className="trade-exchange">
         {[g.turn, to].map((seat, k) => (
           <div key={seat}>
             <h3>{g.players[seat].name} gives</h3>
@@ -383,7 +383,7 @@ export function TradeForm({ g, send }: Controls) {
               />
             </label>
             {tradable(g, seat).map((t) => (
-              <label key={t.id} className="asset">
+              <label key={t.id} className="asset-label">
                 <input
                   type="checkbox"
                   checked={ids.includes(t.id)}
@@ -406,7 +406,7 @@ export function TradeForm({ g, send }: Controls) {
       </p>
       {g.players[to].bot && <p>Bots expect at least 10% above the value they give up.</p>}
       <button
-        className="gold wide"
+        className="primary-btn wide-btn"
         disabled={!validOffer(g, offer)}
         onClick={() => send({ type: 'offer', offer })}
       >
@@ -429,7 +429,7 @@ const symbols = {
 }
 export function History({ g }: { g: Game }) {
   return (
-    <div className="history">
+    <div className="history-list">
       {g.log.map(({ kind, who, message }, i) => {
         const Icon = symbols[kind]
         return (
